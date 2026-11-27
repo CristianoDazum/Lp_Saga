@@ -1,5 +1,6 @@
 import Image from "next/image";
 import { Brand } from "@/components/brand";
+import { CookiePreferencesLink } from "@/components/cookie-preferences-link";
 import { CheckoutLink } from "@/components/checkout-link";
 import { Icon } from "@/components/icon";
 import { Reveal } from "@/components/reveal";
@@ -320,6 +321,7 @@ export default function Home() {
                 DazumDigital<span className="sr-only"> (nova aba)</span>
               </a>
             </span>
+            <CookiePreferencesLink />
           </div>
         </footer>
       </div>

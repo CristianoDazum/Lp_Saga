@@ -1,0 +1,51 @@
+import { expect, type Page } from "@playwright/test";
+
+export const sdk = "https://connect.facebook.net/en_US/fbevents.js";
+export const pixel = "1452823256403698";
+export const consentKey = "saga:cookie-consent:v1";
+
+const mockSdk = `(() => {
+  const queue = window.fbq;
+  window.__pixelCalls = [];
+  queue.callMethod = (...args) => window.__pixelCalls.push(args);
+  queue.queue.splice(0).forEach(args => queue.callMethod(...args));
+})();`;
+
+declare global {
+  interface Window {
+    __pixelCalls?: unknown[][];
+  }
+}
+
+export async function interceptMeta(page: Page, gate?: Promise<void>) {
+  const requests: string[] = [];
+  await page.route(/https:\/\/([^/]+\.)?facebook\.(net|com)\//, async (route) => {
+    const url = route.request().url();
+    requests.push(url);
+    if (url === sdk) {
+      if (gate) await gate;
+      await route.fulfill({ contentType: "application/javascript", body: mockSdk });
+    } else {
+      await route.fulfill({ status: 204 });
+    }
+  });
+  return requests;
+}
+
+export async function ready(page: Page) {
+  await page.goto("/");
+  await expect
+    .poll(() => page.evaluate(() => typeof window.sagaMarketingConsent?.set))
+    .toBe("function");
+}
+
+export async function consent(page: Page, value: "unknown" | "granted" | "denied") {
+  await page.evaluate((choice) => window.sagaMarketingConsent!.set(choice), value);
+}
+
+export async function calls(page: Page, command: string) {
+  return page.evaluate(
+    (name) => (window.__pixelCalls ?? []).filter((call) => call[0] === name),
+    command,
+  );
+}

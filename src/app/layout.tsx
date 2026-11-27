@@ -1,4 +1,7 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
+import { MetaPixel } from "@/components/meta-pixel";
+import { CookieNotice } from "@/components/cookie-notice";
 import { prompt } from "@/lib/fonts";
 import "./globals.css";
 
@@ -21,10 +24,15 @@ export const viewport: Viewport = {
 export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
-  // Ponto de integração futuro de analytics/pixel via next/script, apenas com IDs aprovados.
   return (
     <html lang="pt-BR" className={prompt.variable}>
-      <body>{children}</body>
+      <body>
+        {children}
+        <Suspense fallback={null}>
+          <MetaPixel />
+        </Suspense>
+        <CookieNotice />
+      </body>
     </html>
   );
 }
